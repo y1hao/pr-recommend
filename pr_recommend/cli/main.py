@@ -94,13 +94,19 @@ def search(
     full: bool = typer.Option(False, "--full", help="Display diff hunks for each result."),
 ) -> None:
     """Search for pull requests similar to an intent string."""
-    results = searcher.search_intent(repo, intent, limit=limit, include_diff=full)
+    with console.status(
+        f'[cyan]Searching {repo} for related pull requests...[/]', spinner='dots'
+    ):
+        results = searcher.search_intent(repo, intent, limit=limit, include_diff=full)
+
+    console.log(f'Found {len(results)} matching pull request(s).')
 
     if not results:
         console.print("No matching pull requests found.")
         raise typer.Exit(code=0)
 
     for idx, item in enumerate(results, start=1):
+        console.log(f'Preparing result {idx} of {len(results)}...')
         details = _resolve_details(item, fetch_diff=full)
         if not details:
             continue
@@ -135,7 +141,9 @@ def _resolve_details(item: dict, fetch_diff: bool):
         return filtered
     try:
         if fetch_diff:
+            console.log(f"Fetching PR details from GitHub for {item.get('url')}")
             return github_client.fetch_pr_details(item['url'])
+        console.log(f"Using cached metadata for {item.get('url')} (no diff requested).")
         return {
             'title': item.get('title'),
             'number': item.get('number'),
@@ -150,6 +158,7 @@ def _resolve_details(item: dict, fetch_diff: bool):
 
 
 def _render_diff_hunks(details: dict) -> None:
+    console.log(f"Rendering diff hunks for PR #{details.get('number')}...")
     files = details.get('files') or []
     if not files:
         console.print('[yellow]No diff data available for this PR.[/]')
