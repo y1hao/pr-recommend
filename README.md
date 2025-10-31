@@ -32,6 +32,7 @@ PR_RECOMMEND_FETCH_LIMIT=1000
 ./scripts/pr_recommend.sh sync --repo owner/repo
 ./scripts/pr_recommend.sh sync --repo owner/repo --force-sync
 ./scripts/pr_recommend.sh search "add retry logic" --repo owner/repo
+./scripts/pr_recommend.sh search "add retry logic" --repo owner/repo --full
 ```
 
 ### Running the MCP Server
@@ -43,9 +44,8 @@ pr-recommend-mcp
 
 The server exposes three tools:
 
-- `search_prs(intent, repo, limit=5, include_diff=False)`
+- `search_prs(intent, repo, limit=5, include_diff=True)`
 - `sync_latest_prs(repo, limit=1000)`
-- `fetch_pr_details(url)`
 
 ## Data Storage
 

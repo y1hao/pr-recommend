@@ -91,16 +91,17 @@ def search(
     intent: str = typer.Argument(..., help="Natural language description of what you are looking for."),
     repo: str = typer.Option(..., "--repo", "-r", help="Repository in owner/name format."),
     limit: int = typer.Option(5, help="Number of results to return."),
+    full: bool = typer.Option(False, "--full", help="Display diff hunks for each result."),
 ) -> None:
     """Search for pull requests similar to an intent string."""
-    results = searcher.search_intent(repo, intent, limit=limit, include_diff=True)
+    results = searcher.search_intent(repo, intent, limit=limit, include_diff=full)
 
     if not results:
         console.print("No matching pull requests found.")
         raise typer.Exit(code=0)
 
     for idx, item in enumerate(results, start=1):
-        details = _resolve_details(item)
+        details = _resolve_details(item, fetch_diff=full)
         if not details:
             continue
 
@@ -118,15 +119,28 @@ def search(
         console.print(details.get('body') or '(no description)')
         console.print()
 
-        _render_diff_hunks(details)
+        if full:
+            _render_diff_hunks(details)
 
 
-def _resolve_details(item: dict):
+def _resolve_details(item: dict, fetch_diff: bool):
     details = item.get('details')
     if details:
-        return details
+        if fetch_diff or details.get('files') is not None:
+            return details
+        # Strip diff data when not requested
+        filtered = {k: v for k, v in details.items() if k != 'files'}
+        if 'body' not in filtered:
+            filtered['body'] = item.get('document')
+        return filtered
     try:
-        return github_client.fetch_pr_details(item['url'])
+        if fetch_diff:
+            return github_client.fetch_pr_details(item['url'])
+        return {
+            'title': item.get('title'),
+            'number': item.get('number'),
+            'body': item.get('document'),
+        }
     except github_client.GitHubAPIError as exc:  # pragma: no cover - CLI only
         console.print(f'[red]Failed to fetch PR details:[/] {exc}')
         return None

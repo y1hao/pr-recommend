@@ -24,7 +24,6 @@ _Status:_ Completed implementation; retained as documentation only.
 **Implements:**
 
 * `fetch_closed_prs(repo: str, limit: int = 1000, since: Optional[str] = None) -> list[dict]`
-* `fetch_pr_details(url: str) -> dict`
 
 **Dependencies:** `requests`, `core.config`.
 
@@ -114,7 +113,6 @@ _Status:_ Completed implementation; retained as documentation only.
 
 * `search_prs(intent, repo, limit)` → `core.searcher.search_intent`
 * `sync_latest_prs(repo)` → `core.updater.sync_latest`
-* `fetch_pr_details(url)` → `core.github_client.fetch_pr_details`
 
 **Dependencies:** `fastmcp`, core modules.
 

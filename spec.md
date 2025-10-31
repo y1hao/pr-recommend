@@ -185,9 +185,8 @@ Framework: **FastMCP**
 
 ### Tools exposed
 
-* `search_prs(intent, repo, limit)`
+* `search_prs(intent, repo, limit, include_diff=True)`
 * `sync_latest_prs(repo)`
-* `fetch_pr_details(url)`
 
 Example snippet:
 
@@ -198,16 +197,12 @@ import core.searcher, core.updater, core.github_client as gh
 server = MCPServer("pr_recommend")
 
 @server.tool("search_prs")
-def search_prs(intent: str, repo: str, limit: int = 5):
-    return core.searcher.search_intent(repo, intent, limit)
+def search_prs(intent: str, repo: str, limit: int = 5, include_diff: bool = True):
+    return core.searcher.search_intent(repo, intent, limit, include_diff=include_diff)
 
 @server.tool("sync_latest_prs")
 def sync_latest_prs(repo: str, limit: int = 1000):
     return core.updater.sync_latest(repo, limit)
-
-@server.tool("fetch_pr_details")
-def fetch_pr_details(url: str):
-    return gh.fetch_pr_details(url)
 
 if __name__ == "__main__":
     server.run()
@@ -282,7 +277,7 @@ Top 3 similar PRs:
 
 **Stretch goals**
 
-* Add diff fetching (`fetch_pr_details`)
+* Add diff fetching enhancements
 * Add OpenAI embedding fallback
 * LLM-based reranking for better matches
 
@@ -304,7 +299,7 @@ Top 3 similar PRs:
 ## 14. Deliverables
 
 * Fully functional local CLI: `pr_recommend`
-* MCP endpoint exposing `search_prs`, `sync_latest_prs`, `fetch_pr_details`
+* MCP endpoint exposing `search_prs`, `sync_latest_prs`
 * Per-repo vector DBs stored under:
   `~/.pr_recommend/<owner>/<repo>/chroma`
 * This `spec.md`
