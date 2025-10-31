@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pr-recommend"
+version = "0.1.0"
+description = "Local CLI and MCP server that recommends similar pull requests"
+readme = "README.md"
+authors = [{ name = "Your Name" }]
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = [
+  "typer[all]>=0.9",
+  "rich>=13.0",
+  "requests>=2.31",
+  "python-dotenv>=1.0",
+  "pydantic>=2.5",
+  "sentence-transformers>=2.2",
+  "chromadb>=0.4",
+  "fastmcp>=0.2",
+  "langchain>=0.1",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=7.4",
+  "pytest-cov>=4.1",
+]
+
+[project.scripts]
+pr-recommend = "pr_recommend.cli.main:main"
+pr-recommend-mcp = "pr_recommend.mcp.server:main"

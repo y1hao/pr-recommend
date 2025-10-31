@@ -1,0 +1,58 @@
+# pr-recommend
+
+`pr-recommend` is a local-first developer assistant that surfaces historical pull requests matching a textual intent. It offers both a Typer CLI and an MCP server interface, making it useful for humans and AI coding agents alike.
+
+## Features
+
+- Fetch and index merged pull requests from GitHub.
+- Embed PR titles and descriptions with sentence-transformers.
+- Persist embeddings locally with ChromaDB, organized per repository.
+- Run semantic searches for similar work using natural language queries.
+- Expose the same capabilities via a FastMCP server for automation.
+
+## Installation
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e .[dev]
+```
+
+Set required environment variables in a `.env` file or your shell:
+
+```dotenv
+GITHUB_TOKEN=ghp_your_token
+PR_RECOMMEND_EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
+```
+
+## Usage
+
+```bash
+./scripts/pr_recommend.sh sync --repo owner/repo
+./scripts/pr_recommend.sh search "add retry logic" --repo owner/repo
+```
+
+### Running the MCP Server
+
+```bash
+source .venv/bin/activate
+pr-recommend-mcp
+```
+
+The server exposes three tools:
+
+- `search_prs(intent, repo, limit=5, include_diff=False)`
+- `sync_latest_prs(repo, limit=1000)`
+- `fetch_pr_details(url)`
+
+## Data Storage
+
+All embeddings and metadata are stored under `~/.pr_recommend/<owner>/<repo>/`.
+
+## Development
+
+```bash
+pytest
+```
+
+See `spec.md` and `plan.md` for architecture and implementation guidance.

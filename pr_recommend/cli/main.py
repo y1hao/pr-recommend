@@ -1,0 +1,101 @@
+"""Typer-based command line interface for pr_recommend."""
+from __future__ import annotations
+
+import typer
+from rich.console import Console
+from rich.table import Table
+
+from pr_recommend.core import github_client, searcher, updater
+
+app = typer.Typer(help="Search historical pull requests by intent.")
+console = Console()
+
+
+@app.command()
+def sync(
+    repo: str = typer.Option(..., "--repo", "-r", help="Repository in owner/name format."),
+    limit: int = typer.Option(1000, help="Maximum number of pull requests to fetch."),
+) -> None:
+    """Synchronize the local index with GitHub."""
+    summary = updater.sync_latest(repo, limit=limit)
+    console.print(
+        f"Indexed {summary['indexed']} pull requests for [bold]{repo}[/bold]."
+    )
+    if summary.get("last_synced_at"):
+        console.print(f"Last synced at: {summary['last_synced_at']}")
+
+
+@app.command()
+def search(
+    intent: str = typer.Argument(..., help="Natural language description of what you are looking for."),
+    repo: str = typer.Option(..., "--repo", "-r", help="Repository in owner/name format."),
+    limit: int = typer.Option(5, help="Number of results to return."),
+    include_diff: bool = typer.Option(
+        False,
+        "--include-diff",
+        help="Fetch full PR details for each match (slower).",
+    ),
+) -> None:
+    """Search for pull requests similar to an intent string."""
+    results = searcher.search_intent(repo, intent, limit=limit, include_diff=include_diff)
+
+    if not results:
+        console.print("No matching pull requests found.")
+        raise typer.Exit(code=0)
+
+    table = Table(show_header=True, header_style="bold magenta")
+    table.add_column("Rank", justify="right")
+    table.add_column("Title")
+    table.add_column("Score", justify="right")
+    table.add_column("URL")
+
+    for idx, item in enumerate(results, start=1):
+        score = item.get("score")
+        score_display = f"{score:.3f}" if isinstance(score, (int, float)) else "—"
+        table.add_row(str(idx), item.get("title") or "(no title)", score_display, item["url"])
+
+    console.print(table)
+
+    if include_diff:
+        for item in results:
+            details = item.get("details")
+            if not details:
+                continue
+            console.rule(f"PR #{details.get('number')} — {details.get('title')}")
+            console.print(details.get("body") or "(no description)")
+
+
+@app.command()
+def show(
+    url: str = typer.Argument(..., help="Full HTTPS URL to a GitHub pull request."),
+) -> None:
+    """Show details for a pull request."""
+    details = github_client.fetch_pr_details(url)
+    console.print(f"[bold]{details.get('title')}[/bold] ({details.get('html_url')})")
+    console.print(f"State: {details.get('state')}, merged at: {details.get('merged_at')}\n")
+    console.print(details.get("body") or "(no description)")
+
+    files = details.get("files") or []
+    if files:
+        table = Table(show_header=True, header_style="bold green")
+        table.add_column("Filename")
+        table.add_column("Changes", justify="right")
+        table.add_column("Status")
+        for item in files:
+            table.add_row(
+                item.get("filename", "?"),
+                str(item.get("changes", "")),
+                item.get("status", ""),
+            )
+        console.print(table)
+
+
+def main() -> None:
+    app()
+
+
+if __name__ == "__main__":
+    main()
+
+
+__all__ = ["app", "main"]
