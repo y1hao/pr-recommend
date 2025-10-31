@@ -1,3 +1,5 @@
+_Status:_ Completed implementation; retained as documentation only.
+
 # 🧠 Project Specification — `pr_recommend`
 
 ## 1. Overview
