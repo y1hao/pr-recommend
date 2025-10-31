@@ -21,6 +21,11 @@ def sync(
         DEFAULT_FETCH_LIMIT,
         help=f"Maximum number of pull requests to fetch (default: {DEFAULT_FETCH_LIMIT}).",
     ),
+    force_sync: bool = typer.Option(
+        False,
+        '--force-sync',
+        help='Ignore cached sync metadata and reindex from scratch.',
+    ),
 ) -> None:
     """Synchronize the local index with GitHub."""
     progress_columns = [
@@ -37,6 +42,17 @@ def sync(
 
         def progress_callback(event: str, **payload):
             nonlocal task_id
+            if event == "fetch_start":
+                progress.console.log(
+                    f"[bold cyan]Fetching pull requests[/] for {repo} from GitHub..."
+                )
+                return
+            if event == "fetch_complete":
+                fetched = int(payload.get("fetched", 0) or 0)
+                progress.console.log(
+                    f"Fetched {fetched} pull request{'s' if fetched != 1 else ''} from GitHub."
+                )
+                return
             if event == "start":
                 if task_id is not None:
                     return
@@ -44,7 +60,8 @@ def sync(
                 if total <= 0:
                     return
                 task_id = progress.add_task("Indexing pull requests", total=total)
-            elif event == "index" and task_id is not None:
+                return
+            if event == "index" and task_id is not None:
                 pr = payload.get("pr") or {}
                 number = pr.get("number") or "?"
                 title = (pr.get("title") or "(no title)").strip()
@@ -55,6 +72,7 @@ def sync(
             repo,
             limit=limit,
             progress_callback=progress_callback,
+            force=force_sync,
         )
 
     if summary is None:

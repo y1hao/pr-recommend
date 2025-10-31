@@ -30,6 +30,7 @@ PR_RECOMMEND_FETCH_LIMIT=1000
 
 ```bash
 ./scripts/pr_recommend.sh sync --repo owner/repo
+./scripts/pr_recommend.sh sync --repo owner/repo --force-sync
 ./scripts/pr_recommend.sh search "add retry logic" --repo owner/repo
 ```
 

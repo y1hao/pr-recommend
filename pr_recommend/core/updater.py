@@ -15,21 +15,26 @@ def sync_latest(
     repo: str,
     limit: int | None = None,
     progress_callback: Callable[..., None] | None = None,
+    force: bool = False,
 ) -> Dict:
     """Fetch and index the latest pull requests for a repository."""
     owner, name = _split_repo(repo)
 
     repo_path = get_repo_db_path(owner, name)
     metadata_path = repo_path / "metadata.json"
-    metadata = _read_metadata(metadata_path)
+    metadata = {} if force else _read_metadata(metadata_path)
 
-    since = metadata.get("last_synced_at")
+    since = None if force else metadata.get("last_synced_at")
     if limit is None:
         limit = get_config().fetch_limit
+
+    if progress_callback:
+        progress_callback("fetch_start", repo=repo, limit=limit, since=since)
 
     prs = fetch_closed_prs(repo, limit=limit, since=since)
 
     if progress_callback:
+        progress_callback("fetch_complete", repo=repo, fetched=len(prs))
         progress_callback("start", total=len(prs))
 
     if prs:
