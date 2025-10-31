@@ -4,6 +4,7 @@ from __future__ import annotations
 import typer
 from rich.console import Console
 from rich.progress import BarColumn, MofNCompleteColumn, Progress, TextColumn, TimeElapsedColumn
+from rich.syntax import Syntax
 from rich.table import Table
 
 from pr_recommend.core import get_config, github_client, searcher, updater
@@ -111,7 +112,7 @@ def search(
 
     for idx, item in enumerate(results, start=1):
         score = item.get("score")
-        score_display = f"{score:.3f}" if isinstance(score, (int, float)) else "—"
+        score_display = f"{score:.3f}" if isinstance(score, (int, float)) else "-"
         table.add_row(str(idx), item.get("title") or "(no title)", score_display, item["url"])
 
     console.print(table)
@@ -121,8 +122,49 @@ def search(
             details = item.get("details")
             if not details:
                 continue
-            console.rule(f"PR #{details.get('number')} — {details.get('title')}")
+            console.rule(f"PR #{details.get('number')} - {details.get('title')}")
             console.print(details.get("body") or "(no description)")
+
+    _render_top_diff(results, include_diff=include_diff)
+
+
+def _render_top_diff(results, include_diff=False):
+    if not results:
+        return
+
+    top = results[0]
+    details = top.get('details') if include_diff else None
+
+    if not details:
+        try:
+            details = github_client.fetch_pr_details(top['url'])
+        except github_client.GitHubAPIError as exc:  # pragma: no cover - CLI only
+            console.print(f'[red]Failed to fetch diff for top result:[/] {exc}')
+            return
+        except Exception as exc:  # pragma: no cover - defensive guard
+            console.print(f'[red]Unexpected error fetching diff:[/] {exc}')
+            return
+
+    if not details:
+        return
+
+    files = details.get('files') or []
+    console.rule(f"Top Match Diff - PR #{details.get('number')} - {details.get('title')}")
+
+    if not files:
+        console.print('[yellow]No diff data available for the top result.[/]')
+        return
+
+    for file in files:
+        filename = file.get('filename', '(unknown file)')
+        patch = file.get('patch')
+        console.print(f'[bold]{filename}[/bold]')
+        if patch:
+            syntax = Syntax(patch, 'diff', theme='ansi_dark', word_wrap=True)
+            console.print(syntax)
+        else:
+            console.print('[dim](no textual diff available)[/]')
+        console.print()
 
 
 @app.command()
