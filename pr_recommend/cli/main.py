@@ -91,68 +91,54 @@ def search(
     intent: str = typer.Argument(..., help="Natural language description of what you are looking for."),
     repo: str = typer.Option(..., "--repo", "-r", help="Repository in owner/name format."),
     limit: int = typer.Option(5, help="Number of results to return."),
-    include_diff: bool = typer.Option(
-        False,
-        "--include-diff",
-        help="Fetch full PR details for each match (slower).",
-    ),
 ) -> None:
     """Search for pull requests similar to an intent string."""
-    results = searcher.search_intent(repo, intent, limit=limit, include_diff=include_diff)
+    results = searcher.search_intent(repo, intent, limit=limit, include_diff=True)
 
     if not results:
         console.print("No matching pull requests found.")
         raise typer.Exit(code=0)
 
-    table = Table(show_header=True, header_style="bold magenta")
-    table.add_column("Rank", justify="right")
-    table.add_column("Title")
-    table.add_column("Score", justify="right")
-    table.add_column("URL")
-
     for idx, item in enumerate(results, start=1):
-        score = item.get("score")
-        score_display = f"{score:.3f}" if isinstance(score, (int, float)) else "-"
-        table.add_row(str(idx), item.get("title") or "(no title)", score_display, item["url"])
+        details = _resolve_details(item)
+        if not details:
+            continue
 
-    console.print(table)
+        pr_title = details.get('title') or '(no title)'
+        pr_number = details.get('number') or '?'
+        pr_url = item.get('url')
+        score = item.get('score')
+        header = f"Result {idx}: PR #{pr_number} - {pr_title}"
+        if isinstance(score, (int, float)):
+            header += f" (score: {score:.3f})"
+        console.rule(header)
+        if pr_url:
+            console.print(f"[link={pr_url}]{pr_url}[/link]")
 
-    if include_diff:
-        for item in results:
-            details = item.get("details")
-            if not details:
-                continue
-            console.rule(f"PR #{details.get('number')} - {details.get('title')}")
-            console.print(details.get("body") or "(no description)")
+        console.print(details.get('body') or '(no description)')
+        console.print()
 
-    _render_top_diff(results, include_diff=include_diff)
+        _render_diff_hunks(details)
 
 
-def _render_top_diff(results, include_diff=False):
-    if not results:
-        return
+def _resolve_details(item: dict):
+    details = item.get('details')
+    if details:
+        return details
+    try:
+        return github_client.fetch_pr_details(item['url'])
+    except github_client.GitHubAPIError as exc:  # pragma: no cover - CLI only
+        console.print(f'[red]Failed to fetch PR details:[/] {exc}')
+        return None
+    except Exception as exc:  # pragma: no cover - defensive guard
+        console.print(f'[red]Unexpected error fetching PR details:[/] {exc}')
+        return None
 
-    top = results[0]
-    details = top.get('details') if include_diff else None
 
-    if not details:
-        try:
-            details = github_client.fetch_pr_details(top['url'])
-        except github_client.GitHubAPIError as exc:  # pragma: no cover - CLI only
-            console.print(f'[red]Failed to fetch diff for top result:[/] {exc}')
-            return
-        except Exception as exc:  # pragma: no cover - defensive guard
-            console.print(f'[red]Unexpected error fetching diff:[/] {exc}')
-            return
-
-    if not details:
-        return
-
+def _render_diff_hunks(details: dict) -> None:
     files = details.get('files') or []
-    console.rule(f"Top Match Diff - PR #{details.get('number')} - {details.get('title')}")
-
     if not files:
-        console.print('[yellow]No diff data available for the top result.[/]')
+        console.print('[yellow]No diff data available for this PR.[/]')
         return
 
     for file in files:
