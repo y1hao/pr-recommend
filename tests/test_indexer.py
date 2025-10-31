@@ -10,10 +10,10 @@ class DummyEmbedder:
 
 class DummyCollection:
     def __init__(self):
-        self.payload = None
+        self.payloads = []
 
     def upsert(self, **kwargs):
-        self.payload = kwargs
+        self.payloads.append(kwargs)
 
 
 @pytest.fixture(autouse=True)
@@ -42,7 +42,32 @@ def test_index_prs_upserts(monkeypatch):
 
     indexer.index_prs("octocat/hello-world", prs)
 
-    assert collection.payload is not None
-    assert collection.payload["ids"] == [prs[0]["html_url"]]
-    assert collection.payload["metadatas"][0]["title"] == "Add greeting"
-    assert collection.payload["documents"][0].startswith("Add greeting")
+    assert collection.payloads
+    payload = collection.payloads[0]
+    assert payload["ids"] == [prs[0]["html_url"]]
+    assert payload["metadatas"][0]["title"] == "Add greeting"
+    assert payload["documents"][0].startswith("Add greeting")
+
+
+def test_index_prs_reports_progress(monkeypatch):
+    collection = DummyCollection()
+
+    monkeypatch.setattr(indexer, "_get_collection", lambda owner, name: collection)
+    monkeypatch.setattr(indexer, "_get_embedder", lambda: DummyEmbedder())
+
+    prs = [
+        {"html_url": f"https://example.com/pull/{idx}", "title": f"PR {idx}", "number": idx}
+        for idx in range(1, 4)
+    ]
+
+    events = []
+
+    def progress(event, **payload):
+        events.append((event, payload.get("index"), payload.get("total")))
+
+    indexer.index_prs("octocat/hello-world", prs, progress_callback=progress)
+
+    assert events
+    assert all(event[0] == "index" for event in events)
+    assert events[-1][1] == len(prs)
+    assert events[-1][2] == len(prs)

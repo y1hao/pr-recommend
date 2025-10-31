@@ -4,14 +4,18 @@ from __future__ import annotations
 import json
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Callable, Dict, Optional
 
 from .config import get_config, get_repo_db_path
 from .github_client import fetch_closed_prs
 from .indexer import index_prs
 
 
-def sync_latest(repo: str, limit: int | None = None) -> Dict:
+def sync_latest(
+    repo: str,
+    limit: int | None = None,
+    progress_callback: Callable[..., None] | None = None,
+) -> Dict:
     """Fetch and index the latest pull requests for a repository."""
     owner, name = _split_repo(repo)
 
@@ -25,8 +29,11 @@ def sync_latest(repo: str, limit: int | None = None) -> Dict:
 
     prs = fetch_closed_prs(repo, limit=limit, since=since)
 
+    if progress_callback:
+        progress_callback("start", total=len(prs))
+
     if prs:
-        index_prs(repo, prs)
+        index_prs(repo, prs, progress_callback=progress_callback)
         last_seen = _latest_timestamp(prs)
         metadata["last_synced_at"] = last_seen
         _write_metadata(metadata_path, metadata)

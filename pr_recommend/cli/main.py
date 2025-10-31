@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import typer
 from rich.console import Console
+from rich.progress import BarColumn, MofNCompleteColumn, Progress, TextColumn, TimeElapsedColumn
 from rich.table import Table
 
 from pr_recommend.core import get_config, github_client, searcher, updater
@@ -22,7 +23,43 @@ def sync(
     ),
 ) -> None:
     """Synchronize the local index with GitHub."""
-    summary = updater.sync_latest(repo, limit=limit)
+    progress_columns = [
+        TextColumn("[progress.description]{task.description}"),
+        BarColumn(bar_width=None),
+        MofNCompleteColumn(),
+        TimeElapsedColumn(),
+    ]
+
+    summary = None
+
+    with Progress(*progress_columns, console=console) as progress:
+        task_id: int | None = None
+
+        def progress_callback(event: str, **payload):
+            nonlocal task_id
+            if event == "start":
+                if task_id is not None:
+                    return
+                total = int(payload.get("total", 0) or 0)
+                if total <= 0:
+                    return
+                task_id = progress.add_task("Indexing pull requests", total=total)
+            elif event == "index" and task_id is not None:
+                pr = payload.get("pr") or {}
+                number = pr.get("number") or "?"
+                title = (pr.get("title") or "(no title)").strip()
+                desc = f"Indexing PR #{number}: {title}"[:80]
+                progress.update(task_id, advance=1, description=desc)
+
+        summary = updater.sync_latest(
+            repo,
+            limit=limit,
+            progress_callback=progress_callback,
+        )
+
+    if summary is None:
+        return
+
     console.print(
         f"Indexed {summary['indexed']} pull requests for [bold]{repo}[/bold]."
     )

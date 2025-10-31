@@ -1,7 +1,7 @@
 """Index pull requests into a Chroma vector store."""
 from __future__ import annotations
 
-from typing import Any, Dict, Iterable, List, TYPE_CHECKING
+from typing import Any, Callable, Dict, Iterable, TYPE_CHECKING
 
 try:  # pragma: no cover - dependency guard
     import chromadb  # type: ignore
@@ -19,7 +19,11 @@ if TYPE_CHECKING:  # pragma: no cover - typing only imports
     from chromadb.api.collection import Collection
 
 
-def index_prs(repo: str, prs: Iterable[Dict]) -> None:
+def index_prs(
+    repo: str,
+    prs: Iterable[Dict],
+    progress_callback: Callable[..., None] | None = None,
+) -> None:
     """Index a set of pull requests for ``owner/name``."""
     prs = list(prs)
     if not prs:
@@ -28,52 +32,42 @@ def index_prs(repo: str, prs: Iterable[Dict]) -> None:
     owner, name = _split_repo(repo)
     collection = _get_collection(owner, name)
     embedder = _get_embedder()
+    total = len(prs)
 
-    documents: List[str] = []
-    metadatas: List[Dict[str, Any]] = []
-    ids: List[str] = []
-
-    for pr in prs:
+    for idx, pr in enumerate(prs, start=1):
         pr_url = pr.get("html_url")
         if not pr_url:
+            if progress_callback:
+                progress_callback("index", pr=pr, index=idx, total=total)
             continue
-        documents.append(_build_document(pr))
-        metadatas.append(
-            {
-                "repo": repo,
-                "number": pr.get("number"),
-                "title": pr.get("title"),
-                "merged_at": pr.get("merged_at"),
-                "user": (pr.get("user") or {}).get("login"),
-            }
-        )
-        ids.append(pr_url)
 
-    if not ids:
-        return
+        document = _build_document(pr)
+        metadata = {
+            "repo": repo,
+            "number": pr.get("number"),
+            "title": pr.get("title"),
+            "merged_at": pr.get("merged_at"),
+            "user": (pr.get("user") or {}).get("login"),
+        }
+        embedding = embedder.encode([document], show_progress_bar=False)[0]
+        embedding = [float(value) for value in embedding]
 
-    embeddings = embedder.encode(documents, show_progress_bar=False)
-    embeddings = [list(map(float, emb)) for emb in embeddings]
+        payload = {
+            "ids": [pr_url],
+            "embeddings": [embedding],
+            "metadatas": [metadata],
+            "documents": [document],
+        }
 
-    payload = {
-        "ids": ids,
-        "embeddings": embeddings,
-        "metadatas": metadatas,
-        "documents": documents,
-    }
+        if hasattr(collection, "upsert"):
+            collection.upsert(**payload)
+        else:  # pragma: no cover - compatibility with older chromadb
+            existing = set(sum(collection.get(ids=[pr_url])["ids"], []))
+            if pr_url not in existing:
+                collection.add(**payload)
 
-    if hasattr(collection, "upsert"):
-        collection.upsert(**payload)
-    else:  # pragma: no cover - compatibility with older chromadb
-        existing = set(sum(collection.get(ids=ids)["ids"], []))
-        new_indices = [idx for idx, pr_id in enumerate(ids) if pr_id not in existing]
-        if new_indices:
-            collection.add(
-                ids=[ids[i] for i in new_indices],
-                embeddings=[embeddings[i] for i in new_indices],
-                metadatas=[metadatas[i] for i in new_indices],
-                documents=[documents[i] for i in new_indices],
-            )
+        if progress_callback:
+            progress_callback("index", pr=pr, index=idx, total=total)
 
 
 # Helpers -------------------------------------------------------------------------
