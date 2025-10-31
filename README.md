@@ -23,6 +23,7 @@ Set required environment variables in a `.env` file or your shell:
 ```dotenv
 GITHUB_TOKEN=ghp_your_token
 PR_RECOMMEND_EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
+PR_RECOMMEND_FETCH_LIMIT=1000
 ```
 
 ## Usage

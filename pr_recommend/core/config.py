@@ -33,6 +33,10 @@ class Config(BaseModel):
         default=30.0,
         description="Timeout in seconds for outbound HTTP requests.",
     )
+    fetch_limit: int = Field(
+        default=1000,
+        description="Default number of pull requests to fetch during sync operations.",
+    )
 
     class Config:
         arbitrary_types_allowed = True
@@ -60,6 +64,7 @@ def get_config() -> Config:
         ),
         base_path=base_path or Path.home() / ".pr_recommend",
         request_timeout=float(_get_env("PR_RECOMMEND_HTTP_TIMEOUT", "30")),
+        fetch_limit=int(_get_env("PR_RECOMMEND_FETCH_LIMIT", "1000")),
     )
 
 

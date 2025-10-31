@@ -5,7 +5,9 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from pr_recommend.core import github_client, searcher, updater
+from pr_recommend.core import get_config, github_client, searcher, updater
+
+DEFAULT_FETCH_LIMIT = get_config().fetch_limit
 
 app = typer.Typer(help="Search historical pull requests by intent.")
 console = Console()
@@ -14,7 +16,10 @@ console = Console()
 @app.command()
 def sync(
     repo: str = typer.Option(..., "--repo", "-r", help="Repository in owner/name format."),
-    limit: int = typer.Option(1000, help="Maximum number of pull requests to fetch."),
+    limit: int = typer.Option(
+        DEFAULT_FETCH_LIMIT,
+        help=f"Maximum number of pull requests to fetch (default: {DEFAULT_FETCH_LIMIT}).",
+    ),
 ) -> None:
     """Synchronize the local index with GitHub."""
     summary = updater.sync_latest(repo, limit=limit)

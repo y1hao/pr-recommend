@@ -8,10 +8,13 @@ try:
 except ImportError as exc:  # pragma: no cover - dependency guard
     raise ImportError("fastmcp is required to run the MCP server") from exc
 
+from pr_recommend.core import get_config
 from pr_recommend.core.github_client import fetch_pr_details
 from pr_recommend.core.searcher import search_intent
 from pr_recommend.core.updater import sync_latest
 
+
+DEFAULT_FETCH_LIMIT = get_config().fetch_limit
 
 server = MCPServer("pr_recommend")
 
@@ -22,7 +25,7 @@ def search_prs(intent: str, repo: str, limit: int = 5, include_diff: bool = Fals
 
 
 @server.tool("sync_latest_prs")
-def sync_latest_prs(repo: str, limit: int = 1000):
+def sync_latest_prs(repo: str, limit: int = DEFAULT_FETCH_LIMIT):
     return sync_latest(repo, limit=limit)
 
 

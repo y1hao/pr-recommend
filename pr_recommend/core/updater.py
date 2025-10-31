@@ -6,12 +6,12 @@ from datetime import datetime
 from pathlib import Path
 from typing import Dict, Optional
 
-from .config import get_repo_db_path
+from .config import get_config, get_repo_db_path
 from .github_client import fetch_closed_prs
 from .indexer import index_prs
 
 
-def sync_latest(repo: str, limit: int = 1000) -> Dict:
+def sync_latest(repo: str, limit: int | None = None) -> Dict:
     """Fetch and index the latest pull requests for a repository."""
     owner, name = _split_repo(repo)
 
@@ -20,6 +20,9 @@ def sync_latest(repo: str, limit: int = 1000) -> Dict:
     metadata = _read_metadata(metadata_path)
 
     since = metadata.get("last_synced_at")
+    if limit is None:
+        limit = get_config().fetch_limit
+
     prs = fetch_closed_prs(repo, limit=limit, since=since)
 
     if prs:
