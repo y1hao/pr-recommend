@@ -78,14 +78,23 @@ def search_intent(
         payload.append(entry)
 
     filtered = filter_results(
-        intent, payload, include_diff=include_diff, progress_callback=progress_callback
+        intent,
+        payload,
+        include_diff=include_diff,
+        progress_callback=progress_callback,
     )
+
+    fallback = payload[:1]
 
     if not include_diff:
         for entry in filtered:
             entry.pop('details', None)
+        for entry in fallback:
+            entry.pop('details', None)
 
-    return filtered
+    if filtered:
+        return filtered
+    return fallback
 
 
 # Helpers -------------------------------------------------------------------------

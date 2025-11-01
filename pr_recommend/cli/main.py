@@ -129,14 +129,15 @@ def search(
         )
 
     console.log(f'Found {len(results)} matching pull request(s).')
-    if 'kept' in llm_stats:
-        kept = llm_stats.get('kept', len(results))
-        total = llm_stats.get('total', len(results))
+    kept = llm_stats.get('kept')
+    total = llm_stats.get('total', len(results))
+    if kept is not None:
         console.log(f'LLM relevance filter kept {kept} of {total} results.')
+    else:
+        console.log('LLM relevance filter returned no matches; falling back to top result.')
 
     if not results:
-        console.print("No matching pull requests found.")
-        raise typer.Exit(code=0)
+        console.print('[yellow]No matches passed the LLM filter; showing top raw result instead.[/]')
 
     for idx, item in enumerate(results, start=1):
         console.log(f'Preparing result {idx} of {len(results)}...')
