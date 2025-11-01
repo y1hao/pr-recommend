@@ -81,6 +81,7 @@ pr_recommend/
 ## 4. Key Directories and Files
 
 - `~/.pr_recommend/<owner>/<repo>/metadata.json` — last sync timestamp and additional repo metadata.
+- `~/.pr_recommend/<owner>/<repo>/summaries.yaml` — concise LLM-generated summaries for quick browsing.
 - `~/.pr_recommend/<owner>/<repo>/chroma/` — persistent Chroma database storing PR embeddings.
 
 ## 5. Extensibility Notes

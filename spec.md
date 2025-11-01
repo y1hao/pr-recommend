@@ -127,10 +127,12 @@ Each GitHub repository has its **own subdirectory using owner/repo path syntax**
 ~/.pr_recommend/
 ├── octocat/hello-world/
 │   ├── chroma/
-│   └── metadata.json
+│   ├── metadata.json
+│   └── summaries.yaml
 ├── company/backend-service/
 │   ├── chroma/
-│   └── metadata.json
+│   ├── metadata.json
+│   └── summaries.yaml
 ```
 
 This ensures clean hierarchical organization and natural grouping by GitHub owner.

@@ -22,6 +22,10 @@ def sync_latest(
 
     repo_path = get_repo_db_path(owner, name)
     metadata_path = repo_path / "metadata.json"
+    if force:
+        summaries_path = repo_path / "summaries.yaml"
+        if summaries_path.exists():
+            summaries_path.unlink()
     metadata = {} if force else _read_metadata(metadata_path)
 
     since = None if force else metadata.get("last_synced_at")

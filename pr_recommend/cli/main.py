@@ -97,6 +97,7 @@ def search(
 ) -> None:
     """Search for pull requests similar to an intent string."""
     llm_stats: dict[str, Any] = {}
+    fallback_used = False
 
     def _llm_progress(event: str, payload: dict[str, Any]):
         if event == 'skip':
@@ -131,12 +132,16 @@ def search(
     console.log(f'Found {len(results)} matching pull request(s).')
     kept = llm_stats.get('kept')
     total = llm_stats.get('total', len(results))
-    if kept is not None:
+    if 'skipped' in llm_stats:
+        console.log(f"LLM relevance filter skipped ({llm_stats['skipped']}).")
+    elif kept is not None:
         console.log(f'LLM relevance filter kept {kept} of {total} results.')
-    else:
+        fallback_used = kept == 0 and total
+    elif not results:
         console.log('LLM relevance filter returned no matches; falling back to top result.')
+        fallback_used = True
 
-    if not results:
+    if fallback_used:
         console.print('[yellow]No matches passed the LLM filter; showing top raw result instead.[/]')
 
     for idx, item in enumerate(results, start=1):

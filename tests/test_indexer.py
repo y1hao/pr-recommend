@@ -71,3 +71,45 @@ def test_index_prs_reports_progress(monkeypatch):
     assert all(event[0] == "index" for event in events)
     assert events[-1][1] == len(prs)
     assert events[-1][2] == len(prs)
+
+
+def test_index_prs_writes_summaries(monkeypatch, tmp_path):
+    repo_dir = tmp_path / 'owner' / 'repo'
+    repo_dir.mkdir(parents=True, exist_ok=True)
+
+    collection = DummyCollection()
+
+    monkeypatch.setattr(indexer, "_get_collection", lambda owner, name: collection)
+    monkeypatch.setattr(indexer, "_get_embedder", lambda: DummyEmbedder())
+    monkeypatch.setattr(indexer, "get_repo_db_path", lambda owner, name: repo_dir)
+
+    class DummySummarizer:
+        def __call__(self, prompt):
+            class Response:
+                content = "Summarized change"
+            return Response()
+
+    monkeypatch.setattr(indexer, "_get_summarizer", lambda: DummySummarizer())
+    monkeypatch.setattr(indexer, "fetch_pr_details", lambda url: {
+        "title": "Add greeting",
+        "body": "Adds a friendly greeting message",
+        "files": [],
+    })
+
+    prs = [
+        {
+            "html_url": "https://github.com/octocat/hello-world/pull/1",
+            "title": "Add greeting",
+            "body": "Adds a friendly greeting message",
+            "number": 1,
+            "merged_at": "2023-01-01T00:00:00Z",
+            "user": {"login": "octocat"},
+        }
+    ]
+
+    indexer.index_prs("owner/repo", prs)
+
+    summary_path = repo_dir / 'summaries.yaml'
+    assert summary_path.exists()
+    content = summary_path.read_text()
+    assert "Summarized change" in content

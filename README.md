@@ -7,6 +7,7 @@
 - Fetch and index merged pull requests from GitHub.
 - Embed PR titles and descriptions with sentence-transformers.
 - Persist embeddings locally with ChromaDB, organized per repository.
+- Maintain a YAML summary log of indexed pull requests for quick browsing.
 - Run semantic searches for similar work using natural language queries.
 - Optionally post-filter results with an OpenAI LLM for tighter relevance.
 - Expose the same capabilities via a FastMCP server for automation.
