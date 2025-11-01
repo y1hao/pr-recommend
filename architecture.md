@@ -73,9 +73,10 @@ pr_recommend/
 2. **Search** (`search_intent`)
    - Caller queries the core searcher with a free-form intent string.
    - Searcher generates an embedding with `sentence-transformers`, queries the Chroma collection, and returns ranked PR matches (optionally hydrated with GitHub details).
+   - Results pass through an optional OpenAI-powered filter that removes irrelevant matches when an API key is configured.
 
 3. **Show** (`fetch_pr_details`)
-   - Fetches PR metadata and file list directly from GitHub for human-readable inspection.
+   - Fetches PR metadata and file list directly from GitHub for human-readable inspection or CLI detail rendering.
 
 ## 4. Key Directories and Files
 

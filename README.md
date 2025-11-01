@@ -8,6 +8,7 @@
 - Embed PR titles and descriptions with sentence-transformers.
 - Persist embeddings locally with ChromaDB, organized per repository.
 - Run semantic searches for similar work using natural language queries.
+- Optionally post-filter results with an OpenAI LLM for tighter relevance.
 - Expose the same capabilities via a FastMCP server for automation.
 
 ## Installation
@@ -24,6 +25,8 @@ Set required environment variables in a `.env` file or your shell:
 GITHUB_TOKEN=ghp_your_token
 PR_RECOMMEND_EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
 PR_RECOMMEND_FETCH_LIMIT=1000
+OPENAI_API_KEY=sk_your_key
+PR_RECOMMEND_OPENAI_MODEL=gpt-4o-mini
 ```
 
 ## Usage

@@ -20,6 +20,7 @@ dependencies = [
   "chromadb>=0.4",
   "fastmcp>=0.2",
   "langchain>=0.1",
+  "langchain-openai>=0.1.0",
 ]
 
 [project.optional-dependencies]

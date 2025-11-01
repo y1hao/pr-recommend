@@ -1,6 +1,8 @@
 """Typer-based command line interface for pr_recommend."""
 from __future__ import annotations
 
+from typing import Any
+
 import typer
 from rich.console import Console
 from rich.progress import BarColumn, MofNCompleteColumn, Progress, TextColumn, TimeElapsedColumn
@@ -94,12 +96,43 @@ def search(
     full: bool = typer.Option(False, "--full", help="Display diff hunks for each result."),
 ) -> None:
     """Search for pull requests similar to an intent string."""
+    llm_stats: dict[str, Any] = {}
+
+    def _llm_progress(event: str, payload: dict[str, Any]):
+        if event == 'skip':
+            reason = payload.get('reason', 'unknown')
+            llm_stats['skipped'] = reason
+            console.log(f'LLM relevance filter skipped ({reason}).')
+        elif event == 'start':
+            llm_stats['total'] = payload.get('total', 0)
+            console.log('Running LLM relevance filter...')
+        elif event == 'item':
+            idx = payload.get('index', 0)
+            total = payload.get('total', 0)
+            console.log(f'LLM filter reviewing result {idx} of {total}...')
+        elif event == 'done':
+            llm_stats['kept'] = payload.get('kept', 0)
+            llm_stats.setdefault('total', payload.get('total', 0))
+            console.log('LLM relevance filter complete.')
+
+    callback = _llm_progress
+
     with console.status(
         f'[cyan]Searching {repo} for related pull requests...[/]', spinner='dots'
     ):
-        results = searcher.search_intent(repo, intent, limit=limit, include_diff=full)
+        results = searcher.search_intent(
+            repo,
+            intent,
+            limit=limit,
+            include_diff=full,
+            progress_callback=callback,
+        )
 
     console.log(f'Found {len(results)} matching pull request(s).')
+    if 'kept' in llm_stats:
+        kept = llm_stats.get('kept', len(results))
+        total = llm_stats.get('total', len(results))
+        console.log(f'LLM relevance filter kept {kept} of {total} results.')
 
     if not results:
         console.print("No matching pull requests found.")

@@ -37,6 +37,14 @@ class Config(BaseModel):
         default=1000,
         description="Default number of pull requests to fetch during sync operations.",
     )
+    openai_api_key: Optional[str] = Field(
+        default=None,
+        description="OpenAI API key used for LLM-based filtering.",
+    )
+    openai_model: str = Field(
+        default="gpt-4o-mini",
+        description="OpenAI model name used for LLM-based filtering.",
+    )
 
     class Config:
         arbitrary_types_allowed = True
@@ -65,6 +73,8 @@ def get_config() -> Config:
         base_path=base_path or Path.home() / ".pr_recommend",
         request_timeout=float(_get_env("PR_RECOMMEND_HTTP_TIMEOUT", "30")),
         fetch_limit=int(_get_env("PR_RECOMMEND_FETCH_LIMIT", "1000")),
+        openai_api_key=_get_env("OPENAI_API_KEY"),
+        openai_model=_get_env("PR_RECOMMEND_OPENAI_MODEL", "gpt-4o-mini"),
     )
 
 

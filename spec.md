@@ -94,6 +94,13 @@ source .venv/bin/activate
 pip install -e .
 ```
 
+Set optional environment variables for LLM filtering:
+
+```
+OPENAI_API_KEY=sk_your_key
+PR_RECOMMEND_OPENAI_MODEL=gpt-4o-mini
+```
+
 ### Wrapper Script
 
 `scripts/pr_recommend.sh`
@@ -288,7 +295,7 @@ Top 3 similar PRs:
 | Category   | Package                             | Purpose                |
 | ---------- | ----------------------------------- | ---------------------- |
 | CLI        | `typer`, `rich`                     | Command interface      |
-| MCP        | `fastmcp`, `langchain`              | MCP server integration |
+| MCP        | `fastmcp`, `langchain`, `langchain-openai` | MCP server integration |
 | Core       | `requests`, `PyGithub`              | GitHub API             |
 | Embeddings | `sentence-transformers` or `openai` | Vectorization          |
 | DB         | `chromadb`                          | Vector database        |

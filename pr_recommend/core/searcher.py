@@ -1,7 +1,7 @@
 """Search over indexed pull requests."""
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, TYPE_CHECKING
+from typing import Any, Callable, Dict, List, Optional, TYPE_CHECKING
 
 try:  # pragma: no cover - dependency guard
     import chromadb  # type: ignore
@@ -15,6 +15,7 @@ except ImportError:  # pragma: no cover - dependency guard
 
 from .config import get_repo_db_path, get_config
 from .github_client import fetch_pr_details
+from .filtering import filter_results
 
 if TYPE_CHECKING:  # pragma: no cover
     from chromadb.api.collection import Collection
@@ -25,6 +26,7 @@ def search_intent(
     intent: str,
     limit: int = 5,
     include_diff: bool = False,
+    progress_callback: Optional[Callable[[str, Dict[str, Any]], None]] = None,
 ) -> List[Dict[str, Any]]:
     """Search for pull requests similar to the intent string."""
     owner, name = _split_repo(repo)
@@ -75,7 +77,15 @@ def search_intent(
 
         payload.append(entry)
 
-    return payload
+    filtered = filter_results(
+        intent, payload, include_diff=include_diff, progress_callback=progress_callback
+    )
+
+    if not include_diff:
+        for entry in filtered:
+            entry.pop('details', None)
+
+    return filtered
 
 
 # Helpers -------------------------------------------------------------------------

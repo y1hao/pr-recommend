@@ -160,7 +160,6 @@ After implementing all modules:
 
   * `search_prs`
   * `sync_latest_prs`
-  * `fetch_pr_details`
 
 Local data stored under:
 
