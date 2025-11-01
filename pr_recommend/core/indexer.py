@@ -54,7 +54,6 @@ def index_prs(
     embedder = _get_embedder()
     summarizer = _get_summarizer()
     summaries, summaries_path = _load_summaries(repo_dir)
-    summaries_updated = False
     total = len(prs)
 
     for idx, pr in enumerate(prs, start=1):
@@ -94,13 +93,10 @@ def index_prs(
             summary = _generate_summary(summarizer, pr_url, pr)
             if summary:
                 summaries[int(pr_number)] = summary
-                summaries_updated = True
+                _write_summaries(summaries_path, summaries)
 
         if progress_callback:
             progress_callback("index", pr=pr, index=idx, total=total)
-
-    if summarizer and summaries_updated:
-        _write_summaries(summaries_path, summaries)
 
 
 def _get_summarizer():
