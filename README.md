@@ -61,4 +61,4 @@ All embeddings and metadata are stored under `~/.pr_recommend/<owner>/<repo>/`.
 pytest
 ```
 
-See `spec.md` and `plan.md` for architecture and implementation guidance.
+See `spec.md`, `plan.md`, and `data-path.md` for architecture and implementation guidance.
