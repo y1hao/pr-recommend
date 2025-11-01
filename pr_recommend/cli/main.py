@@ -129,6 +129,7 @@ def search(
             progress_callback=callback,
         )
 
+    fallback_used = any(item.get('llm_fallback') for item in results)
     console.log(f'Found {len(results)} matching pull request(s).')
     kept = llm_stats.get('kept')
     total = llm_stats.get('total', len(results))
@@ -136,10 +137,10 @@ def search(
         console.log(f"LLM relevance filter skipped ({llm_stats['skipped']}).")
     elif kept is not None:
         console.log(f'LLM relevance filter kept {kept} of {total} results.')
-        fallback_used = kept == 0 and total
-    elif not results:
+        if kept == 0 and total:
+            fallback_used = True
+    elif fallback_used:
         console.log('LLM relevance filter returned no matches; falling back to top result.')
-        fallback_used = True
 
     if fallback_used:
         console.print('[yellow]No matches passed the LLM filter; showing top raw result instead.[/]')

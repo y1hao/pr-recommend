@@ -45,7 +45,6 @@ class Config(BaseModel):
         default="gpt-4o-mini",
         description="OpenAI model name used for LLM-based filtering.",
     )
-
     class Config:
         arbitrary_types_allowed = True
 
