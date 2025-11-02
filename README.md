@@ -1,5 +1,7 @@
 # pr-recommend
 
+> This is a hackathon project I did at Watchful on 1st Nov, 2025.
+
 `pr-recommend` is a local-first developer assistant that surfaces historical pull requests matching a textual intent. It offers both a Typer CLI and an MCP server interface, making it useful for humans and AI coding agents alike.
 
 ## Features
